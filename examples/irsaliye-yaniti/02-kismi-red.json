@@ -1,0 +1,60 @@
+{
+  "number": "BDT2026000000031",
+  "uuid": "F0E1D2C3-B4A5-4968-8776-655443322114",
+  "issue_date": "2026-11-20",
+  "issue_time": "09:15:00",
+  "profile": "TEMELIRSALIYE",
+  "type": "SEVK",
+  "despatch": {
+    "uuid": "B2E4F6A8-1C3D-4E5F-9A7B-6C8D0E2F4A61",
+    "number": "AOI2026000000077",
+    "issue_date": "2026-11-19"
+  },
+  "supplier": {
+    "vkn": "1234567890",
+    "name": "Anadolu Örnek Yazılım A.Ş.",
+    "tax_office": "Kozyatağı",
+    "address": {
+      "street": "Örnek Caddesi",
+      "building_number": "12",
+      "district": "Kozyatağı Mah.",
+      "city_subdivision": "Kadıköy",
+      "city": "İstanbul",
+      "postal_code": "34742"
+    }
+  },
+  "customer": {
+    "vkn": "9876543217",
+    "name": "Boğaziçi Deneme Ticaret Ltd. Şti.",
+    "tax_office": "Beşiktaş",
+    "address": {
+      "street": "Deneme Sokak",
+      "building_number": "7",
+      "district": "Levent Mah.",
+      "city_subdivision": "Beşiktaş",
+      "city": "İstanbul",
+      "postal_code": "34330"
+    }
+  },
+  "actual_delivery_date": "2026-11-19",
+  "actual_delivery_time": "16:45:00",
+  "order_references": [{"id": "SIP-2026-0412", "issue_date": "2026-11-15"}],
+  "notes": ["Bir adet kitap hasarlı geldiği için kabul edilmemiştir."],
+  "lines": [
+    {
+      "name": "Yazılım lisansı (1 yıl) - kutulu lisans seti",
+      "received_quantity": "3",
+      "despatch_line_id": "1",
+      "order_line_id": "1",
+      "seller_item_id": "LIS-001"
+    },
+    {
+      "name": "Teknik kitap",
+      "received_quantity": "1",
+      "rejected_quantity": "1",
+      "reject_reason": "Kapak hasarlı",
+      "despatch_line_id": "2",
+      "order_line_id": "3"
+    }
+  ]
+}

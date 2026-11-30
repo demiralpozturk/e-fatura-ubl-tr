@@ -1,0 +1,78 @@
+{
+  "number": "AOI2026000000077",
+  "uuid": "B2E4F6A8-1C3D-4E5F-9A7B-6C8D0E2F4A61",
+  "issue_date": "2026-11-19",
+  "issue_time": "10:00:00",
+  "profile": "TEMELIRSALIYE",
+  "type": "SEVK",
+  "supplier": {
+    "vkn": "1234567890",
+    "name": "Anadolu Örnek Yazılım A.Ş.",
+    "tax_office": "Kozyatağı",
+    "address": {
+      "street": "Örnek Caddesi",
+      "building_number": "12",
+      "room": "4",
+      "district": "Kozyatağı Mah.",
+      "city_subdivision": "Kadıköy",
+      "city": "İstanbul",
+      "postal_code": "34742"
+    },
+    "email": "fatura@anadolu-ornek.example",
+    "website": "https://anadolu-ornek.example"
+  },
+  "customer": {
+    "vkn": "9876543217",
+    "name": "Boğaziçi Deneme Ticaret Ltd. Şti.",
+    "tax_office": "Beşiktaş",
+    "address": {
+      "street": "Deneme Sokak",
+      "building_number": "7",
+      "district": "Levent Mah.",
+      "city_subdivision": "Beşiktaş",
+      "city": "İstanbul",
+      "postal_code": "34330"
+    },
+    "email": "muhasebe@bogazici-deneme.example"
+  },
+  "actual_despatch_date": "2026-11-19",
+  "actual_despatch_time": "10:30:00",
+  "shipment": {
+    "vehicle_plate": "06 DEF 456",
+    "drivers": [
+      {"first_name": "Mehmet", "family_name": "Deneme", "national_id": "22222222220", "title": "Şoför"},
+      {"first_name": "Ayşe", "family_name": "Örnek", "national_id": "10000000146", "title": "Şoför"}
+    ],
+    "carrier": {
+      "vkn": "7777777770",
+      "name": "Kuzey Deneme Lojistik A.Ş.",
+      "tax_office": "Hadımköy",
+      "address": {
+        "street": "Kargo Sokak",
+        "building_number": "21",
+        "district": "Hadımköy Mah.",
+        "city_subdivision": "Arnavutköy",
+        "city": "İstanbul",
+        "postal_code": "34555"
+      }
+    },
+    "goods_value": "12775.00"
+  },
+  "order_references": [{"id": "SIP-2026-0412", "issue_date": "2026-11-15"}],
+  "notes": ["Teslimatta imza karşılığı bırakılacaktır."],
+  "lines": [
+    {
+      "name": "Yazılım lisansı (1 yıl) - kutulu lisans seti",
+      "quantity": "3",
+      "unit_code": "C62",
+      "order_line_id": "1",
+      "seller_item_id": "LIS-001"
+    },
+    {
+      "name": "Teknik kitap",
+      "quantity": "2",
+      "unit_code": "C62",
+      "order_line_id": "3"
+    }
+  ]
+}

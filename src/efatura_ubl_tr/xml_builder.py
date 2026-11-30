@@ -13,7 +13,7 @@ from decimal import Decimal
 from lxml import etree
 
 from .calc import InvoiceCalculation, LineCalculation, TaxResult, WithholdingResult, calculate
-from .models import Address, Invoice, InvoiceLine, Party
+from .models import Address, DocumentReference, Invoice, InvoiceLine, Party
 from .words import yalniz_note
 
 __all__ = ["NS", "UBL_CUSTOMIZATION_ID", "UBL_VERSION_ID", "build_tree", "build_xml"]
@@ -69,6 +69,13 @@ class _Writer:
     def amount(self, parent: etree._Element, name: str, value: Decimal) -> None:
         self.cbc(parent, name, _money(value), currencyID=self.currency)
 
+    @staticmethod
+    def unsigned_extensions(root: etree._Element) -> None:
+        """Placeholder for the XAdES signature added later by the signer / integrator."""
+        ext = etree.SubElement(root, f"{{{NS['ext']}}}UBLExtensions")
+        ext_one = etree.SubElement(ext, f"{{{NS['ext']}}}UBLExtension")
+        etree.SubElement(ext_one, f"{{{NS['ext']}}}ExtensionContent")
+
     # -- parties --------------------------------------------------------------------
 
     def address(self, parent: etree._Element, addr: Address, tag: str = "PostalAddress") -> None:
@@ -85,8 +92,8 @@ class _Writer:
         self.cbc(country, "IdentificationCode", addr.country_code)
         self.cbc(country, "Name", addr.country)
 
-    def party(self, parent: etree._Element, party: Party) -> None:
-        el = self.cac(parent, "Party")
+    def party(self, parent: etree._Element, party: Party, tag: str = "Party") -> None:
+        el = self.cac(parent, tag)
         self.cbc(el, "WebsiteURI", party.website)
         pid = self.cac(el, "PartyIdentification")
         self.cbc(pid, "ID", party.tax_id, schemeID=party.tax_id_scheme)
@@ -109,15 +116,63 @@ class _Writer:
             self.cbc(person, "FirstName", party.first_name)
             self.cbc(person, "FamilyName", party.family_name)
 
-    def signature(self, parent: etree._Element, inv: Invoice) -> None:
+    def signature(self, parent: etree._Element, signer: Party, document_id: str) -> None:
         sig = self.cac(parent, "Signature")
-        self.cbc(sig, "ID", inv.supplier.tax_id, schemeID="VKN_TCKN")
+        self.cbc(sig, "ID", signer.tax_id, schemeID="VKN_TCKN")
         signatory = self.cac(sig, "SignatoryParty")
         pid = self.cac(signatory, "PartyIdentification")
-        self.cbc(pid, "ID", inv.supplier.tax_id, schemeID=inv.supplier.tax_id_scheme)
-        self.address(signatory, inv.supplier.address)
+        self.cbc(pid, "ID", signer.tax_id, schemeID=signer.tax_id_scheme)
+        self.address(signatory, signer.address)
         ref = self.cac(self.cac(sig, "DigitalSignatureAttachment"), "ExternalReference")
-        self.cbc(ref, "URI", f"#Signature_{inv.number}")
+        self.cbc(ref, "URI", f"#Signature_{document_id}")
+
+    # -- references and items -------------------------------------------------------
+
+    def document_reference(
+        self,
+        parent: etree._Element,
+        doc: DocumentReference,
+        tag: str = "AdditionalDocumentReference",
+    ) -> None:
+        ref = self.cac(parent, tag)
+        self.cbc(ref, "ID", doc.id)
+        self.cbc(ref, "IssueDate", doc.issue_date.isoformat())
+        self.cbc(ref, "DocumentTypeCode", doc.document_type_code)
+        self.cbc(ref, "DocumentType", doc.document_type)
+        self.cbc(ref, "DocumentDescription", doc.description)
+        if doc.attachment_base64:
+            attrs = {"encodingCode": "Base64", "characterSetCode": "UTF-8"}
+            if doc.attachment_mime_code:
+                attrs["mimeCode"] = doc.attachment_mime_code
+            if doc.attachment_filename:
+                attrs["filename"] = doc.attachment_filename
+            self.cbc(
+                self.cac(ref, "Attachment"),
+                "EmbeddedDocumentBinaryObject",
+                doc.attachment_base64,
+                **attrs,
+            )
+
+    def item(
+        self,
+        parent: etree._Element,
+        name: str,
+        *,
+        description: str | None = None,
+        brand: str | None = None,
+        model: str | None = None,
+        buyer_item_id: str | None = None,
+        seller_item_id: str | None = None,
+    ) -> None:
+        item = self.cac(parent, "Item")
+        self.cbc(item, "Description", description)
+        self.cbc(item, "Name", name)
+        self.cbc(item, "BrandName", brand)
+        self.cbc(item, "ModelName", model)
+        if buyer_item_id:
+            self.cbc(self.cac(item, "BuyersItemIdentification"), "ID", buyer_item_id)
+        if seller_item_id:
+            self.cbc(self.cac(item, "SellersItemIdentification"), "ID", seller_item_id)
 
     # -- taxes ----------------------------------------------------------------------
 
@@ -175,15 +230,15 @@ class _Writer:
         self.tax_total(el, calc.tax_total - calc.withholding_amount, calc.taxes)
         if calc.withholding is not None:
             self.withholding_total(el, calc.withholding.amount, (calc.withholding,))
-        item = self.cac(el, "Item")
-        self.cbc(item, "Description", line.description)
-        self.cbc(item, "Name", line.name)
-        self.cbc(item, "BrandName", line.brand)
-        self.cbc(item, "ModelName", line.model)
-        if line.buyer_item_id:
-            self.cbc(self.cac(item, "BuyersItemIdentification"), "ID", line.buyer_item_id)
-        if line.seller_item_id:
-            self.cbc(self.cac(item, "SellersItemIdentification"), "ID", line.seller_item_id)
+        self.item(
+            el,
+            line.name,
+            description=line.description,
+            brand=line.brand,
+            model=line.model,
+            buyer_item_id=line.buyer_item_id,
+            seller_item_id=line.seller_item_id,
+        )
         price = self.cac(el, "Price")
         self.cbc(price, "PriceAmount", _plain(line.unit_price), currencyID=self.currency)
 
@@ -195,11 +250,7 @@ def build_tree(invoice: Invoice, calc: InvoiceCalculation | None = None) -> etre
     root = etree.Element(f"{{{NS['inv']}}}Invoice", nsmap=_NSMAP)
     root.set(f"{{{NS['xsi']}}}schemaLocation", _SCHEMA_LOCATION)
 
-    # Placeholder for the XAdES signature added later by the signer / integrator.
-    ext = etree.SubElement(root, f"{{{NS['ext']}}}UBLExtensions")
-    ext_one = etree.SubElement(ext, f"{{{NS['ext']}}}UBLExtension")
-    etree.SubElement(ext_one, f"{{{NS['ext']}}}ExtensionContent")
-
+    w.unsigned_extensions(root)
     w.cbc(root, "UBLVersionID", UBL_VERSION_ID)
     w.cbc(root, "CustomizationID", UBL_CUSTOMIZATION_ID)
     w.cbc(root, "ProfileID", invoice.profile.value)
@@ -234,26 +285,9 @@ def build_tree(invoice: Invoice, calc: InvoiceCalculation | None = None) -> etre
         w.cbc(ref, "ID", desp.id)
         w.cbc(ref, "IssueDate", desp.issue_date.isoformat())
     for doc in invoice.additional_documents:
-        ref = w.cac(root, "AdditionalDocumentReference")
-        w.cbc(ref, "ID", doc.id)
-        w.cbc(ref, "IssueDate", doc.issue_date.isoformat())
-        w.cbc(ref, "DocumentTypeCode", doc.document_type_code)
-        w.cbc(ref, "DocumentType", doc.document_type)
-        w.cbc(ref, "DocumentDescription", doc.description)
-        if doc.attachment_base64:
-            attrs = {"encodingCode": "Base64", "characterSetCode": "UTF-8"}
-            if doc.attachment_mime_code:
-                attrs["mimeCode"] = doc.attachment_mime_code
-            if doc.attachment_filename:
-                attrs["filename"] = doc.attachment_filename
-            w.cbc(
-                w.cac(ref, "Attachment"),
-                "EmbeddedDocumentBinaryObject",
-                doc.attachment_base64,
-                **attrs,
-            )
+        w.document_reference(root, doc)
 
-    w.signature(root, invoice)
+    w.signature(root, invoice.supplier, invoice.number)
     w.party(w.cac(root, "AccountingSupplierParty"), invoice.supplier)
     w.party(w.cac(root, "AccountingCustomerParty"), invoice.customer)
 

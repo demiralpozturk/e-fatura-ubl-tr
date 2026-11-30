@@ -1,4 +1,4 @@
-"""Code lists used by UBL-TR invoices.
+"""Code lists used by UBL-TR invoices and e-İrsaliye documents.
 
 Values come from GİB's public *UBL-TR Kod Listeleri* guide (v1.43, July 2026) and
 the code lists embedded in GİB's schematron package. Code values are facts needed
@@ -25,8 +25,11 @@ __all__ = [
     "TAX_TYPES",
     "UNIT_CODES",
     "WITHHOLDING_CODES",
+    "DespatchAdviceType",
+    "DespatchProfile",
     "InvoiceType",
     "Profile",
+    "ReceiptAdviceType",
     "SupportLevel",
     "TaxType",
     "WithholdingCode",
@@ -71,6 +74,32 @@ SUPPORT_MATRIX: dict[InvoiceType, SupportLevel] = {
     InvoiceType.IHRACKAYITLI: SupportLevel.EXPERIMENTAL,
     InvoiceType.OZELMATRAH: SupportLevel.EXPERIMENTAL,
 }
+
+
+class DespatchProfile(str, Enum):
+    """``cbc:ProfileID`` of an e-İrsaliye (DespatchAdvice) or İrsaliye Yanıtı (ReceiptAdvice).
+
+    GİB also defines ``HKSIRSALIYE`` and ``IDISIRSALIYE``; they need sector-specific
+    identifiers (künye / etiket numbers) and are not supported yet.
+    """
+
+    TEMELIRSALIYE = "TEMELIRSALIYE"
+
+
+class DespatchAdviceType(str, Enum):
+    """``cbc:DespatchAdviceTypeCode`` – the e-İrsaliye type."""
+
+    #: Regular despatch advice (sevk irsaliyesi).
+    SEVK = "SEVK"
+    #: e-İrsaliye issued for goods that left with a pre-printed paper irsaliye (matbu belge).
+    MATBUDAN = "MATBUDAN"
+
+
+class ReceiptAdviceType(str, Enum):
+    """``cbc:ReceiptAdviceTypeCode`` – the İrsaliye Yanıtı type (GİB allows only ``SEVK``)."""
+
+    SEVK = "SEVK"
+
 
 #: KDV (Gerçek usulde katma değer vergisi) tax type code.
 KDV_TAX_CODE = "0015"
@@ -390,6 +419,8 @@ UNIT_CODES: dict[str, str] = {
     "T3": "Bin adet",
     "BX": "Kutu",
     "PA": "Paket",
+    "BG": "Torba",
+    "CT": "Karton",
     "KGM": "Kilogram",
     "GRM": "Gram",
     "TNE": "Ton",
