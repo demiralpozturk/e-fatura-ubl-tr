@@ -1,4 +1,5 @@
-"""e-fatura-ubl-tr: build and validate Turkish e-Fatura / e-Arşiv invoices (UBL-TR 1.2).
+"""e-fatura-ubl-tr: build and validate Turkish e-Fatura / e-Arşiv invoices and e-İrsaliye
+despatch advices (UBL-TR 1.2).
 
 Unofficial. Not affiliated with or certified by Gelir İdaresi Başkanlığı (GİB).
 Signing (mali mühür / e-imza) and sending through an özel entegratör or the GİB
@@ -7,7 +8,27 @@ production use.
 """
 
 from .calc import InvoiceCalculation, calculate, round_money
-from .codes import InvoiceType, Profile, SupportLevel
+from .codes import (
+    DespatchAdviceType,
+    DespatchProfile,
+    InvoiceType,
+    Profile,
+    ReceiptAdviceType,
+    SupportLevel,
+)
+from .despatch import (
+    DespatchAdvice,
+    DespatchAdviceReference,
+    DespatchLine,
+    Driver,
+    PrintedDocument,
+    ReceiptAdvice,
+    ReceiptLine,
+    Shipment,
+    load_despatch,
+    load_receipt,
+)
+from .despatch_xml import build_despatch_xml, build_receipt_xml
 from .identifiers import (
     is_valid_invoice_number,
     is_valid_tckn,
@@ -44,8 +65,14 @@ __version__ = "0.1.0"
 __all__ = [
     "Address",
     "AllowanceCharge",
+    "DespatchAdvice",
+    "DespatchAdviceReference",
+    "DespatchAdviceType",
+    "DespatchLine",
+    "DespatchProfile",
     "DespatchReference",
     "DocumentReference",
+    "Driver",
     "Invoice",
     "InvoiceCalculation",
     "InvoiceLine",
@@ -56,20 +83,29 @@ __all__ = [
     "Party",
     "PaymentMeans",
     "PaymentTerms",
+    "PrintedDocument",
     "Profile",
+    "ReceiptAdvice",
+    "ReceiptAdviceType",
+    "ReceiptLine",
     "ReturnReference",
+    "Shipment",
     "SupportLevel",
     "TaxExemption",
     "ValidationResult",
     "Withholding",
     "__version__",
     "amount_in_words",
+    "build_despatch_xml",
+    "build_receipt_xml",
     "build_xml",
     "calculate",
     "is_valid_invoice_number",
     "is_valid_tckn",
     "is_valid_vkn",
+    "load_despatch",
     "load_invoice",
+    "load_receipt",
     "make_invoice_number",
     "new_uuid",
     "next_invoice_number",
