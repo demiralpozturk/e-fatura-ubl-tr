@@ -30,6 +30,7 @@ def _zip(files: dict[str, str]) -> bytes:
 UBLTR_ZIP = _zip(
     {
         "UBLTR_1.2.1_Paketi/xsdrt/maindoc/UBL-Invoice-2.1.xsd": "<xsd/>",
+        "UBLTR_1.2.1_Paketi/xsdrt/maindoc/UBL-DespatchAdvice-2.1.xsd": "<xsd/>",
         "UBLTR_1.2.1_Paketi/xsdrt/common/UBL-CommonBasicComponents-2.1.xsd": "<xsd/>",
         "UBLTR_1.2.1_Paketi/xml/TemelFaturaOrnegi.xml": "<Invoice/>",
         "UBLTR_1.2.1_Paketi/xml/general.xslt": "<xsl/>",  # not extracted
@@ -58,6 +59,10 @@ def test_install_from_zips_and_find(tmp_path: Path) -> None:
     assert find_package(cache) is None
     package = install_from_zips(tmp_path / "u.zip", tmp_path / "e.zip", cache)
     assert package.invoice_xsd.name == "UBL-Invoice-2.1.xsd"
+    assert package.despatch_xsd.name == "UBL-DespatchAdvice-2.1.xsd"
+    assert package.maindoc_xsd("DespatchAdvice") == package.despatch_xsd
+    with pytest.raises(SchemaPackageError, match="UBL-ReceiptAdvice-2.1.xsd not found"):
+        package.receipt_xsd  # noqa: B018
     assert package.schematron.name == "UBL-TR_Main_Schematron.xml"
     assert package.samples_dir is not None
     assert not list(package.root.rglob("general.xslt"))
