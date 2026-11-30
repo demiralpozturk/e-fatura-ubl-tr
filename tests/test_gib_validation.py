@@ -7,28 +7,18 @@ Set ``EFATURA_REQUIRE_GIB=1`` to turn a missing package into a failure.
 
 from __future__ import annotations
 
-import os
 from pathlib import Path
 
 import pytest
 from lxml import etree
 
 from efatura_ubl_tr import InvoiceLine, load_invoice
-from efatura_ubl_tr.validation import SchemaPackage, find_package, validate_xml
+from efatura_ubl_tr.validation import SchemaPackage, validate_xml
 from efatura_ubl_tr.xml_builder import NS
 
 from .conftest import EXAMPLE_FILES, make_invoice
 
-_PACKAGE = find_package()
-
-
-@pytest.fixture(scope="module")
-def package() -> SchemaPackage:
-    if _PACKAGE is None:
-        if os.environ.get("EFATURA_REQUIRE_GIB") == "1":
-            pytest.fail("GİB schema package is required but not cached")
-        pytest.skip("GİB schema package not cached (run `efatura schemas fetch`)")
-    return _PACKAGE
+# The ``package`` fixture (GİB package from the local cache, or skip) lives in conftest.py.
 
 
 @pytest.mark.parametrize("path", EXAMPLE_FILES, ids=lambda p: Path(p).stem)

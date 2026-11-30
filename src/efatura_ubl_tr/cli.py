@@ -102,6 +102,7 @@ def cmd_validate(args: argparse.Namespace) -> int:
     if args.json:
         payload = {
             "file": args.input,
+            "document_type": result.document_type,
             "valid": result.valid,
             "schematron_checked": result.schematron_checked,
             "issues": [

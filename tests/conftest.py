@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 from datetime import date, time
 from pathlib import Path
 from typing import Any
@@ -16,6 +17,9 @@ from efatura_ubl_tr import (
     Party,
     Shipment,
 )
+from efatura_ubl_tr.validation import SchemaPackage, find_package
+
+_GIB_PACKAGE = find_package()
 
 EXAMPLES_DIR = Path(__file__).resolve().parent.parent / "examples"
 EXAMPLE_FILES = sorted(EXAMPLES_DIR.glob("*.json"))
@@ -92,3 +96,17 @@ def make_despatch(lines: list[DespatchLine] | None = None, **overrides: Any) -> 
 @pytest.fixture
 def invoice_factory() -> Any:
     return make_invoice
+
+
+@pytest.fixture(scope="session")
+def package() -> SchemaPackage:
+    """GİB's XSD + schematron package from the local cache.
+
+    Tests using it are skipped when the package is not cached (run ``efatura schemas
+    fetch``); ``EFATURA_REQUIRE_GIB=1`` turns a missing package into a failure (CI).
+    """
+    if _GIB_PACKAGE is None:
+        if os.environ.get("EFATURA_REQUIRE_GIB") == "1":
+            pytest.fail("GİB schema package is required but not cached")
+        pytest.skip("GİB schema package not cached (run `efatura schemas fetch`)")
+    return _GIB_PACKAGE

@@ -9,6 +9,10 @@ stored in a per-user cache directory:
 * ``UBL-TR1.2.1_Paketi.zip`` – XSD schemas (``xsdrt/``) and GİB's sample XMLs
 * ``e-FaturaPaketi*.zip`` – schematron rules (``schematron/``)
 
+The same two packages cover e-İrsaliye: GİB's e-İrsaliye page links them too, the
+UBL-TR package contains ``UBL-DespatchAdvice-2.1.xsd`` / ``UBL-ReceiptAdvice-2.1.xsd``
+and the e-Fatura schematron has the ``despatchadvice`` / ``receiptadvice`` patterns.
+
 Cache location: ``$EFATURA_CACHE_DIR`` or the platform cache directory
 (``%LOCALAPPDATA%\\e-fatura-ubl-tr`` on Windows, ``~/.cache/e-fatura-ubl-tr`` elsewhere).
 You can also install the packages from ZIP files you downloaded yourself
@@ -67,7 +71,21 @@ class SchemaPackage:
 
     @property
     def invoice_xsd(self) -> Path:
-        return self._find("ubltr", "UBL-Invoice-2.1.xsd", parent="maindoc")
+        return self.maindoc_xsd("Invoice")
+
+    @property
+    def despatch_xsd(self) -> Path:
+        """``UBL-DespatchAdvice-2.1.xsd`` (e-İrsaliye)."""
+        return self.maindoc_xsd("DespatchAdvice")
+
+    @property
+    def receipt_xsd(self) -> Path:
+        """``UBL-ReceiptAdvice-2.1.xsd`` (İrsaliye Yanıtı)."""
+        return self.maindoc_xsd("ReceiptAdvice")
+
+    def maindoc_xsd(self, document: str) -> Path:
+        """The main XSD of a UBL document type, e.g. ``maindoc_xsd("DespatchAdvice")``."""
+        return self._find("ubltr", f"UBL-{document}-2.1.xsd", parent="maindoc")
 
     @property
     def schematron(self) -> Path:

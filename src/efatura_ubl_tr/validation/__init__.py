@@ -9,9 +9,10 @@ from .gib_package import (
     install_from_zips,
 )
 from .schematron import Schematron, SchematronFailure
-from .validator import ValidationIssue, ValidationResult, validate_xml
+from .validator import DOCUMENT_TYPES, ValidationIssue, ValidationResult, validate_xml
 
 __all__ = [
+    "DOCUMENT_TYPES",
     "SchemaPackage",
     "SchemaPackageError",
     "Schematron",

@@ -1,4 +1,8 @@
-"""Validate UBL-TR invoices against GİB's official XSD and schematron rules."""
+"""Validate UBL-TR documents against GİB's official XSD and schematron rules.
+
+Supported documents (chosen by the root element): ``Invoice`` (e-Fatura / e-Arşiv),
+``DespatchAdvice`` (e-İrsaliye) and ``ReceiptAdvice`` (İrsaliye Yanıtı).
+"""
 
 from __future__ import annotations
 
@@ -13,11 +17,18 @@ from lxml import etree
 from .gib_package import SchemaPackage, fetch_package, find_package
 from .schematron import Schematron
 
-__all__ = ["ValidationIssue", "ValidationResult", "validate_xml"]
+__all__ = ["DOCUMENT_TYPES", "ValidationIssue", "ValidationResult", "validate_xml"]
 
 _EXT = "urn:oasis:names:specification:ubl:schema:xsd:CommonExtensionComponents-2"
 _CBC = "urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2"
 _PLACEHOLDER = "{urn:e-fatura-ubl-tr:unsigned}SignaturePlaceholder"
+
+#: Supported UBL-TR documents: root element name -> namespace.
+DOCUMENT_TYPES: dict[str, str] = {
+    "Invoice": "urn:oasis:names:specification:ubl:schema:xsd:Invoice-2",
+    "DespatchAdvice": "urn:oasis:names:specification:ubl:schema:xsd:DespatchAdvice-2",
+    "ReceiptAdvice": "urn:oasis:names:specification:ubl:schema:xsd:ReceiptAdvice-2",
+}
 
 
 @dataclass(frozen=True)
@@ -41,6 +52,8 @@ class ValidationResult:
     notes: list[str] = field(default_factory=list)
     schematron_checked: bool = False
     package: SchemaPackage | None = None
+    #: Root element of the validated document (``Invoice``, ``DespatchAdvice`` …), if known.
+    document_type: str | None = None
 
     @property
     def valid(self) -> bool:
@@ -57,7 +70,8 @@ class ValidationResult:
     def summary(self) -> str:
         layers = "XSD + schematron" if self.schematron_checked else "XSD"
         if self.valid:
-            head = f"VALID ({layers} - GİB UBL-TR 1.2.1)"
+            document = f" {self.document_type}" if self.document_type else ""
+            head = f"VALID{document} ({layers} - GİB UBL-TR 1.2.1)"
         else:
             head = f"INVALID: {len(self.issues)} issue(s) ({layers})"
         lines = [head, *(f"  - {issue}" for issue in self.issues)]
@@ -65,7 +79,7 @@ class ValidationResult:
         return "\n".join(lines)
 
 
-@lru_cache(maxsize=4)
+@lru_cache(maxsize=8)
 def _xml_schema(path: str) -> etree.XMLSchema:
     parser = etree.XMLParser(no_network=True, resolve_entities=False)
     return etree.XMLSchema(etree.parse(path, parser))
@@ -97,7 +111,10 @@ def validate_xml(
     schematron: bool = True,
     allow_unsigned: bool = True,
 ) -> ValidationResult:
-    """Validate an invoice against GİB's XSD and (optionally) schematron rules.
+    """Validate a UBL-TR document against GİB's XSD and (optionally) schematron rules.
+
+    The XSD is chosen from the root element: ``Invoice``, ``DespatchAdvice`` (e-İrsaliye)
+    or ``ReceiptAdvice`` (İrsaliye Yanıtı); other documents are reported as unsupported.
 
     :param source: XML bytes/str, a file path, or an lxml tree.
     :param package: an already loaded :class:`SchemaPackage`; otherwise the cache is used and,
@@ -123,6 +140,18 @@ def validate_xml(
         result.issues.append(ValidationIssue("xml", str(exc)))
         return result
 
+    qname = etree.QName(tree.getroot())
+    if DOCUMENT_TYPES.get(qname.localname) != qname.namespace:
+        supported = ", ".join(DOCUMENT_TYPES)
+        result.issues.append(
+            ValidationIssue(
+                "xml",
+                f"unsupported document {qname.text!r}; supported UBL-TR documents: {supported}",
+            )
+        )
+        return result
+    result.document_type = qname.localname
+
     xsd_tree = copy.deepcopy(tree)
     if allow_unsigned:
         empty = [
@@ -136,7 +165,7 @@ def validate_xml(
                 "(mali mühür / e-imza) must be added by your signer or özel entegratör"
             )
 
-    schema = _xml_schema(str(package.invoice_xsd))
+    schema = _xml_schema(str(package.maindoc_xsd(qname.localname)))
     if not schema.validate(xsd_tree):
         for error in schema.error_log:
             result.issues.append(

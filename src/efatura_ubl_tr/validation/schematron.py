@@ -18,6 +18,13 @@ Supported subset – everything GİB's files use:
 
 The ``type`` variable that GİB declares as a parameter (``efatura`` /
 ``earchive``) can be overridden with ``parameters={"type": "earchive"}``.
+
+Query binding: GİB's files declare no ``queryBinding``, i.e. ISO Schematron's default
+XSLT 1.0 binding, while still calling XPath 2.0 functions. Such schemas only work on an
+XSLT 2.0 engine running the generated stylesheet in backwards-compatible mode, so they
+are evaluated in XPath 1.0 *compatibility mode*: for example ``string()`` over several
+nodes (two ``cac:DriverPerson`` elements in an e-İrsaliye) takes the first node instead
+of raising ``XPTY0004``. Schemas bound to ``xslt2`` / ``xslt3`` use plain XPath 2.0.
 """
 
 from __future__ import annotations
@@ -34,6 +41,9 @@ __all__ = ["Schematron", "SchematronFailure"]
 
 SCH = "http://purl.oclc.org/dsdl/schematron"
 _Q = f"{{{SCH}}}"
+
+#: Query bindings whose expressions are evaluated in XPath 1.0 compatibility mode.
+_XPATH1_BINDINGS = frozenset({"xslt", "xslt1", "exslt", "xpath"})
 
 
 @dataclass(frozen=True)
@@ -87,8 +97,13 @@ class Schematron:
         self._abstract: dict[str, list[_Check]] = {}
         self._parameters = dict(parameters or {})
 
+        root = _load(self.path)
+        #: ``queryBinding`` of the schema (ISO default: ``xslt``).
+        self.query_binding = (root.get("queryBinding") or "xslt").strip().lower()
+        self.compatibility_mode = self.query_binding in _XPATH1_BINDINGS
+
         loose = _Pattern(id="(rules outside patterns)")
-        for child in self._expand(_load(self.path), self.path.parent):
+        for child in self._expand(root, self.path.parent):
             if child.tag == _Q + "ns":
                 self.namespaces[child.get("prefix", "")] = child.get("uri", "")
             elif child.tag == _Q + "let":
@@ -103,7 +118,9 @@ class Schematron:
             self.patterns.append(loose)
         self._resolve_extends()
 
-        self._parser = XPath2Parser(namespaces=self.namespaces)
+        self._parser = XPath2Parser(
+            namespaces=self.namespaces, compatibility_mode=self.compatibility_mode
+        )
         self._compile_cache: dict[str, Any] = {}
 
     @property
