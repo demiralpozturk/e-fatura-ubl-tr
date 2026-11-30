@@ -61,7 +61,7 @@ from .validation import ValidationResult, validate_xml
 from .words import amount_in_words, yalniz_note
 from .xml_builder import build_xml
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 
 __all__ = [
     "Address",
