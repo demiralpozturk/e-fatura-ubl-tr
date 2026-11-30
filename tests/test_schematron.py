@@ -148,3 +148,36 @@ def test_unknown_abstract_rule(tmp_path: Path) -> None:
     )
     with pytest.raises(ValueError, match="abstract rule 'Missing' not found"):
         Schematron(tmp_path / "main.xml")
+
+
+def _first_item_schema(tmp_path: Path, binding: str) -> Schematron:
+    (tmp_path / "binding.xml").write_text(
+        f'<sch:schema xmlns:sch="http://purl.oclc.org/dsdl/schematron" {binding}>'
+        '<sch:ns prefix="d" uri="urn:test"/><sch:pattern><sch:rule context="d:Doc">'
+        '<sch:assert test="string-length(normalize-space(string(d:Item))) != 0">empty</sch:assert>'
+        "<sch:assert test=\"string(d:Item) = 'b'\">"
+        'first is <sch:value-of select="string(d:Item)"/></sch:assert>'
+        "</sch:rule></sch:pattern></sch:schema>",
+        encoding="utf-8",
+    )
+    return Schematron(tmp_path / "binding.xml")
+
+
+TWO_ITEMS = "<Item>a</Item><Item>b</Item>"
+
+
+@pytest.mark.parametrize("binding", ["", 'queryBinding="xslt"', 'queryBinding="XSLT1"'])
+def test_xslt1_binding_uses_xpath1_compatibility_mode(tmp_path: Path, binding: str) -> None:
+    # GİB's schematron declares no queryBinding (XSLT 1.0): string() over several nodes
+    # takes the first one, as in GİB's own e-İrsaliye samples with two drivers.
+    sch = _first_item_schema(tmp_path, binding)
+    assert sch.compatibility_mode
+    assert [f.message for f in sch.validate(_doc(TWO_ITEMS))] == ["first is a"]
+
+
+def test_xslt2_binding_is_strict_xpath2(tmp_path: Path) -> None:
+    sch = _first_item_schema(tmp_path, 'queryBinding="xslt2"')
+    assert sch.query_binding == "xslt2" and not sch.compatibility_mode
+    failures = sch.validate(_doc(TWO_ITEMS))
+    assert failures and all(f.message.startswith("XPath error") for f in failures)
+    assert sch.validate(_doc("<Item>b</Item>")) == []
