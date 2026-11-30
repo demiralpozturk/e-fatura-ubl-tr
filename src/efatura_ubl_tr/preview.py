@@ -159,16 +159,32 @@ def _party_html(party: _X | None, title: str) -> str:
     return "\n".join(rows)
 
 
-def render_html(source: bytes | str | Path) -> str:
-    """Render UBL-TR invoice XML (bytes, string or file path) as a standalone HTML page."""
+def _parse_root(source: bytes | str | Path) -> etree._Element:
     parser = etree.XMLParser(resolve_entities=False, no_network=True)
     if isinstance(source, Path) or (
         isinstance(source, str) and not source.lstrip().startswith("<")
     ):
-        root = etree.parse(str(source), parser).getroot()
-    else:
-        data = source.encode("utf-8") if isinstance(source, str) else source
-        root = etree.fromstring(data, parser)
+        return etree.parse(str(source), parser).getroot()
+    data = source.encode("utf-8") if isinstance(source, str) else source
+    return etree.fromstring(data, parser)
+
+
+def render_html(source: bytes | str | Path) -> str:
+    """Render UBL-TR XML (bytes, string or file path) as a standalone HTML page.
+
+    Works for invoices and – chosen by the root element – for e-İrsaliye
+    (``DespatchAdvice``) and İrsaliye Yanıtı (``ReceiptAdvice``) documents.
+    """
+    root = _parse_root(source)
+    document = etree.QName(root).localname
+    if document in ("DespatchAdvice", "ReceiptAdvice"):
+        from .despatch_preview import render_despatch_root, render_receipt_root
+
+        return (
+            render_despatch_root(root)
+            if document == "DespatchAdvice"
+            else render_receipt_root(root)
+        )
     inv = _X(root)
 
     currency = inv.text("cbc:DocumentCurrencyCode") or "TRY"
@@ -377,6 +393,7 @@ def render_html(source: bytes | str | Path) -> str:
     customer = _party_html(inv.one("cac:AccountingCustomerParty/cac:Party"), "Sayın")
 
     return _TEMPLATE.format(
+        css=_CSS,
         title=_e(f"{title} {inv.text('cbc:ID') or ''}"),
         doc_title=_e(title),
         supplier=supplier,
@@ -398,6 +415,62 @@ def render_invoice_html(invoice: Invoice) -> str:
     return render_html(invoice.to_xml())
 
 
+#: Shared stylesheet of the invoice and e-İrsaliye previews.
+_CSS = """\
+  :root { --ink:#1d2433; --muted:#5b6475; --line:#d9dee7; --accent:#1f4e8c; --bg:#f3f5f9; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink);
+         font: 13px/1.45 "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+  .page { max-width: 210mm; margin: 24px auto; background:#fff; padding: 28px 32px;
+           box-shadow: 0 2px 12px rgba(20,30,50,.08); border-radius: 6px; }
+  .preview-banner { font-size:11px; color:var(--muted); text-align:center; margin-bottom:14px;
+           border:1px dashed var(--line); padding:6px; border-radius:4px; }
+  header { display:grid; grid-template-columns: 1fr auto; gap: 24px; align-items:start; }
+  .doc-title { text-align:right; }
+  .doc-title .badge { display:inline-block; font-weight:700; letter-spacing:.08em; font-size:20px;
+           color:var(--accent); border:2px solid var(--accent); padding:6px 14px; border-radius:6px; }
+  .party-title { font-size:11px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); }
+  .party-name { font-weight:700; font-size:15px; margin:2px 0 4px; }
+  .k { color:var(--muted); }
+  .row2 { display:grid; grid-template-columns: 1fr 300px; gap:24px; margin-top:20px; align-items:start; }
+  table { border-collapse:collapse; width:100%; }
+  .info th, .info td, .totals th, .totals td { border:1px solid var(--line); padding:4px 8px; }
+  .info th, .totals th { text-align:left; background:#f7f9fc; font-weight:600; width:48%; }
+  .ettn { margin-top:12px; font-size:12px; color:var(--muted); word-break:break-all; }
+  .lines { margin-top:18px; }
+  .lines th { background:var(--accent); color:#fff; font-weight:600; padding:6px; font-size:12px; }
+  .lines td { border-bottom:1px solid var(--line); padding:6px; vertical-align:top; }
+  .lines .name { min-width: 180px; text-align:left; }
+  .lines tr:nth-child(even) td { background:#fafbfd; }
+  .r { text-align:right; white-space:nowrap; }
+  .c { text-align:center; }
+  .small { font-size:11px; }
+  .muted { color:var(--muted); font-size:11px; }
+  .bottom { display:grid; grid-template-columns: 1fr minmax(360px, 45%); gap:24px; margin-top:18px; align-items:start; }
+  .totals .grand th, .totals .grand td { background:#eaf1fb; font-weight:700; font-size:14px; }
+  .box { border:1px solid var(--line); border-radius:4px; padding:8px 12px; margin-bottom:10px; }
+  .box h3 { margin:0 0 4px; font-size:12px; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); }
+  .box ul { margin:0; padding-left:18px; }
+  footer { margin-top:22px; font-size:10.5px; color:var(--muted); text-align:center; }
+  .boxes { display:grid; grid-template-columns: 1fr 1fr; gap:12px; margin-top:16px; align-items:start; }
+  .boxes .box { margin-bottom:0; }
+  .bottom-notes { margin-top:16px; }
+  .box dl { margin:0; display:grid; grid-template-columns: max-content 1fr; gap:2px 12px; }
+  .box dt { color:var(--muted); }
+  .box dd { margin:0; }
+  @media (max-width: 720px) {
+    .page { margin:0; border-radius:0; padding:16px; }
+    header, .row2, .bottom, .boxes { grid-template-columns: 1fr; }
+    .doc-title { text-align:left; }
+    .lines-wrap { overflow-x:auto; }
+  }
+  @media print {
+    body { background:#fff; }
+    .page { box-shadow:none; margin:0; max-width:none; }
+    .preview-banner { display:none; }
+  }
+"""
+
 _TEMPLATE = """<!doctype html>
 <html lang="tr">
 <head>
@@ -405,53 +478,7 @@ _TEMPLATE = """<!doctype html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{title}</title>
 <style>
-  :root {{ --ink:#1d2433; --muted:#5b6475; --line:#d9dee7; --accent:#1f4e8c; --bg:#f3f5f9; }}
-  * {{ box-sizing: border-box; }}
-  body {{ margin:0; background:var(--bg); color:var(--ink);
-         font: 13px/1.45 "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }}
-  .page {{ max-width: 210mm; margin: 24px auto; background:#fff; padding: 28px 32px;
-           box-shadow: 0 2px 12px rgba(20,30,50,.08); border-radius: 6px; }}
-  .preview-banner {{ font-size:11px; color:var(--muted); text-align:center; margin-bottom:14px;
-           border:1px dashed var(--line); padding:6px; border-radius:4px; }}
-  header {{ display:grid; grid-template-columns: 1fr auto; gap: 24px; align-items:start; }}
-  .doc-title {{ text-align:right; }}
-  .doc-title .badge {{ display:inline-block; font-weight:700; letter-spacing:.08em; font-size:20px;
-           color:var(--accent); border:2px solid var(--accent); padding:6px 14px; border-radius:6px; }}
-  .party-title {{ font-size:11px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); }}
-  .party-name {{ font-weight:700; font-size:15px; margin:2px 0 4px; }}
-  .k {{ color:var(--muted); }}
-  .row2 {{ display:grid; grid-template-columns: 1fr 300px; gap:24px; margin-top:20px; align-items:start; }}
-  table {{ border-collapse:collapse; width:100%; }}
-  .info th, .info td, .totals th, .totals td {{ border:1px solid var(--line); padding:4px 8px; }}
-  .info th, .totals th {{ text-align:left; background:#f7f9fc; font-weight:600; width:48%; }}
-  .ettn {{ margin-top:12px; font-size:12px; color:var(--muted); word-break:break-all; }}
-  .lines {{ margin-top:18px; }}
-  .lines th {{ background:var(--accent); color:#fff; font-weight:600; padding:6px; font-size:12px; }}
-  .lines td {{ border-bottom:1px solid var(--line); padding:6px; vertical-align:top; }}
-  .lines .name {{ min-width: 180px; text-align:left; }}
-  .lines tr:nth-child(even) td {{ background:#fafbfd; }}
-  .r {{ text-align:right; white-space:nowrap; }}
-  .c {{ text-align:center; }}
-  .small {{ font-size:11px; }}
-  .muted {{ color:var(--muted); font-size:11px; }}
-  .bottom {{ display:grid; grid-template-columns: 1fr minmax(360px, 45%); gap:24px; margin-top:18px; align-items:start; }}
-  .totals .grand th, .totals .grand td {{ background:#eaf1fb; font-weight:700; font-size:14px; }}
-  .box {{ border:1px solid var(--line); border-radius:4px; padding:8px 12px; margin-bottom:10px; }}
-  .box h3 {{ margin:0 0 4px; font-size:12px; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); }}
-  .box ul {{ margin:0; padding-left:18px; }}
-  footer {{ margin-top:22px; font-size:10.5px; color:var(--muted); text-align:center; }}
-  @media (max-width: 720px) {{
-    .page {{ margin:0; border-radius:0; padding:16px; }}
-    header, .row2, .bottom {{ grid-template-columns: 1fr; }}
-    .doc-title {{ text-align:left; }}
-    .lines-wrap {{ overflow-x:auto; }}
-  }}
-  @media print {{
-    body {{ background:#fff; }}
-    .page {{ box-shadow:none; margin:0; max-width:none; }}
-    .preview-banner {{ display:none; }}
-  }}
-</style>
+{css}</style>
 </head>
 <body>
 <main class="page">

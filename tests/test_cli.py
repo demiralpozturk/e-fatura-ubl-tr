@@ -10,7 +10,7 @@ from efatura_ubl_tr import __version__
 from efatura_ubl_tr.cli import EXIT_ERROR, EXIT_INVALID, EXIT_OK, main
 from efatura_ubl_tr.validation import find_package
 
-from .conftest import EXAMPLE_FILES
+from .conftest import DESPATCH_EXAMPLE_FILES, EXAMPLE_FILES, RECEIPT_EXAMPLE_FILES
 
 EXAMPLE = next(p for p in EXAMPLE_FILES if p.name.startswith("01-"))
 
@@ -111,3 +111,102 @@ def test_validate_with_gib_package(tmp_path: Path, capsys: pytest.CaptureFixture
     payload = json.loads(capsys.readouterr().out)
     assert payload["valid"] is True and payload["schematron_checked"] is True
     assert main(["validate", str(xml), "--no-download", "--require-signature"]) == EXIT_INVALID
+
+
+# -- e-İrsaliye / İrsaliye Yanıtı -----------------------------------------------------------
+
+DESPATCH = next(p for p in DESPATCH_EXAMPLE_FILES if "tasiyici" in p.name)
+RECEIPT = next(p for p in RECEIPT_EXAMPLE_FILES if "kismi-red" in p.name)
+
+
+def test_irsaliye_build(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    out = tmp_path / "irsaliye.xml"
+    assert main(["irsaliye", "build", str(DESPATCH), "-o", str(out), "--summary"]) == EXIT_OK
+    root = etree.parse(str(out)).getroot()
+    assert etree.QName(root).localname == "DespatchAdvice"
+    err = capsys.readouterr().err
+    assert "AOI2026000000077 TEMELIRSALIYE/SEVK: 2 satır" in err
+    assert "plaka 06DEF456, 2 sürücü, taşıyıcı Kuzey Deneme Lojistik A.Ş." in err
+
+
+def test_irsaliye_yaniti_build_to_stdout(capfdbinary: pytest.CaptureFixture[bytes]) -> None:
+    assert main(["irsaliye-yaniti", "build", str(RECEIPT), "--compact", "--summary"]) == EXIT_OK
+    captured = capfdbinary.readouterr()
+    assert captured.out.startswith(b"<?xml")
+    assert b"<ReceiptAdvice" in captured.out
+    assert "irsaliye AOI2026000000077: 2 satır, 1 satırda red" in captured.err.decode("utf-8")
+
+
+def test_irsaliye_build_reports_invalid_json(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    data = json.loads(DESPATCH.read_text(encoding="utf-8"))
+    data["shipment"]["vehicle_plate"] = "ABC"
+    bad = tmp_path / "bad.json"
+    bad.write_text(json.dumps(data), encoding="utf-8")
+    assert main(["irsaliye", "build", str(bad)]) == EXIT_INVALID
+    err = capsys.readouterr().err
+    assert "invalid e-İrsaliye data" in err
+    assert "shipment: Value error, invalid plate 'ABC'" in err
+
+    data = json.loads(DESPATCH.read_text(encoding="utf-8"))
+    data["delivery_address"] = {"city_subdivision": "Kadıköy", "city": "İstanbul"}
+    bad.write_text(json.dumps(data), encoding="utf-8")
+    assert main(["irsaliye", "build", str(bad)]) == EXIT_INVALID
+    assert "delivery_address needs a postal_code" in capsys.readouterr().err
+
+
+def test_irsaliye_preview_from_json_and_xml(tmp_path: Path) -> None:
+    html_out = tmp_path / "irsaliye.html"
+    assert main(["irsaliye", "preview", str(DESPATCH), "-o", str(html_out)]) == EXIT_OK
+    assert "e-İRSALİYE" in html_out.read_text(encoding="utf-8")
+    xml = tmp_path / "yanit.xml"
+    assert main(["irsaliye-yaniti", "build", str(RECEIPT), "-o", str(xml)]) == EXIT_OK
+    assert main(["preview", str(xml)]) == EXIT_OK  # top-level preview detects the type
+    assert "İRSALİYE YANITI" in (tmp_path / "yanit.html").read_text(encoding="utf-8")
+    assert main(["irsaliye-yaniti", "preview", str(RECEIPT), "-o", str(html_out)]) == EXIT_OK
+    assert "Kapak hasarlı" in html_out.read_text(encoding="utf-8")
+
+
+def test_irsaliye_group_needs_an_action(capsys: pytest.CaptureFixture[str]) -> None:
+    with pytest.raises(SystemExit) as exc:
+        main(["irsaliye"])
+    assert exc.value.code == 2
+    assert "build,validate,preview" in capsys.readouterr().err
+
+
+def test_irsaliye_validate_without_package(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    xml = tmp_path / "i.xml"
+    main(["irsaliye", "build", str(DESPATCH), "-o", str(xml)])
+    code = main(
+        ["irsaliye", "validate", str(xml), "--no-download", "--cache-dir", str(tmp_path / "e")]
+    )
+    assert code == EXIT_ERROR
+    assert "efatura schemas fetch" in capsys.readouterr().err
+
+
+@pytest.mark.skipif(find_package() is None, reason="GİB schema package not cached")
+def test_irsaliye_validate_with_gib_package(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    xml = tmp_path / "i.xml"
+    main(["irsaliye", "build", str(DESPATCH), "-o", str(xml)])
+    assert main(["irsaliye", "validate", str(xml), "--no-download"]) == EXIT_OK
+    assert "VALID DespatchAdvice" in capsys.readouterr().out
+    assert main(["validate", str(xml), "--no-download", "--json"]) == EXIT_OK
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["document_type"] == "DespatchAdvice" and payload["valid"] is True
+
+    yanit = tmp_path / "y.xml"
+    main(["irsaliye-yaniti", "build", str(RECEIPT), "-o", str(yanit)])
+    assert main(["irsaliye-yaniti", "validate", str(yanit), "--no-download"]) == EXIT_OK
+    assert "VALID ReceiptAdvice" in capsys.readouterr().out
+
+    # a group's validate command refuses other document types
+    invoice = tmp_path / "f.xml"
+    main(["build", str(EXAMPLE), "-o", str(invoice)])
+    assert main(["irsaliye", "validate", str(invoice), "--no-download"]) == EXIT_INVALID
+    assert "expected a DespatchAdvice" in capsys.readouterr().err
+    assert main(["irsaliye-yaniti", "validate", str(xml), "--no-download"]) == EXIT_INVALID

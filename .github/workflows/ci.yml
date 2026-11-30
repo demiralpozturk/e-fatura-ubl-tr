@@ -68,7 +68,7 @@ jobs:
         env:
           EFATURA_REQUIRE_GIB: ${{ steps.gib.outcome == 'success' && '1' || '0' }}
         run: python -m pytest -v
-      - name: CLI smoke test (build, validate, preview)
+      - name: CLI smoke test (build, validate, preview; invoices and e-İrsaliye)
         if: steps.gib.outcome == 'success'
         shell: bash
         run: |
@@ -76,6 +76,18 @@ jobs:
             efatura build "$f" -o "out-$(basename "$f" .json).xml"
             efatura validate "out-$(basename "$f" .json).xml" --no-download
             efatura preview "out-$(basename "$f" .json).xml"
+          done
+          for f in examples/irsaliye/*.json; do
+            out="out-irsaliye-$(basename "$f" .json).xml"
+            efatura irsaliye build "$f" -o "$out" --summary
+            efatura irsaliye validate "$out" --no-download
+            efatura irsaliye preview "$out"
+          done
+          for f in examples/irsaliye-yaniti/*.json; do
+            out="out-yanit-$(basename "$f" .json).xml"
+            efatura irsaliye-yaniti build "$f" -o "$out" --summary
+            efatura irsaliye-yaniti validate "$out" --no-download
+            efatura irsaliye-yaniti preview "$out"
           done
       - name: Summary
         if: always()

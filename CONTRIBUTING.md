@@ -31,8 +31,9 @@ mypy
   Never add real personal or company data; use fictional names and synthetic IDs.
 - **GİB dosyalarını depoya eklemeyin** (XSD, schematron, örnek XML, XSLT, logolar). Bkz. `docs/gib-files.md`.
   Do not commit GİB's files.
-- Yeni bir fatura tipi veya alan eklerken örnek JSON ekleyin ve GİB doğrulamasından geçtiğini gösterin.
-  New invoice types/fields need an example that passes GİB validation.
+- Yeni bir fatura / irsaliye tipi veya alan eklerken örnek JSON ekleyin (`examples/`,
+  `examples/irsaliye/`, `examples/irsaliye-yaniti/`) ve GİB doğrulamasından geçtiğini gösterin.
+  New invoice / despatch types or fields need an example that passes GİB validation.
 - Commit mesajları İngilizce ve [Conventional Commits](https://www.conventionalcommits.org/) biçiminde
   (`feat: …`, `fix: …`, `docs: …`, `test: …`).
 - Hesaplama davranışını değiştiren her değişiklik `calc.py` belgelerini ve README'deki kuralları güncellemelidir.

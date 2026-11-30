@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "e-fatura-ubl-tr"
 dynamic = ["version"]
-description = "Unofficial Python library to build and validate Turkish e-Fatura / e-Arşiv invoices in UBL-TR 1.2 XML. Not affiliated with or certified by GİB."
+description = "Unofficial Python library to build and validate Turkish e-Fatura / e-Arşiv invoices and e-İrsaliye despatch advices in UBL-TR 1.2 XML. Not affiliated with or certified by GİB."
 readme = "README.md"
 requires-python = ">=3.10"
 license = "MIT"
@@ -24,6 +24,9 @@ keywords = [
     "turkey",
     "kdv",
     "tevkifat",
+    "e-irsaliye",
+    "irsaliye",
+    "despatch-advice",
     "xml",
 ]
 classifiers = [
@@ -100,6 +103,7 @@ ignore = ["RUF001", "RUF002", "RUF003"]
 "tests/*" = ["RUF043", "E501"]
 # The HTML/CSS template is easier to read with long lines.
 "src/efatura_ubl_tr/preview.py" = ["E501"]
+"src/efatura_ubl_tr/despatch_preview.py" = ["E501"]
 
 [tool.mypy]
 python_version = "3.10"
