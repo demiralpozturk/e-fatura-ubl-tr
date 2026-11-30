@@ -28,6 +28,7 @@ from .despatch import (
     load_despatch,
     load_receipt,
 )
+from .despatch_preview import render_despatch_html, render_receipt_html
 from .despatch_xml import build_despatch_xml, build_receipt_xml
 from .identifiers import (
     is_valid_invoice_number,
@@ -109,8 +110,10 @@ __all__ = [
     "make_invoice_number",
     "new_uuid",
     "next_invoice_number",
+    "render_despatch_html",
     "render_html",
     "render_invoice_html",
+    "render_receipt_html",
     "round_money",
     "validate_xml",
     "yalniz_note",

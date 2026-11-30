@@ -100,6 +100,7 @@ ignore = ["RUF001", "RUF002", "RUF003"]
 "tests/*" = ["RUF043", "E501"]
 # The HTML/CSS template is easier to read with long lines.
 "src/efatura_ubl_tr/preview.py" = ["E501"]
+"src/efatura_ubl_tr/despatch_preview.py" = ["E501"]
 
 [tool.mypy]
 python_version = "3.10"
