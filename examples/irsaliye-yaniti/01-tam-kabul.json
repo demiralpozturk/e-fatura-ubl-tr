@@ -1,0 +1,49 @@
+{
+  "number": "EDM2026000000014",
+  "uuid": "E1F2A3B4-C5D6-4E7F-8A9B-0C1D2E3F4A53",
+  "issue_date": "2026-11-25",
+  "issue_time": "10:20:00",
+  "profile": "TEMELIRSALIYE",
+  "type": "SEVK",
+  "despatch": {
+    "uuid": "7C1D2E3F-4A5B-4C6D-8E7F-0A1B2C3D4E5F",
+    "number": "MOG2026000000231",
+    "issue_date": "2026-11-24"
+  },
+  "supplier": {
+    "vkn": "3333333339",
+    "name": "Marmara Örnek Gıda Sanayi A.Ş.",
+    "tax_office": "Tuzla",
+    "address": {
+      "street": "Deneme Caddesi",
+      "building_number": "5",
+      "district": "Örnek OSB Mah.",
+      "city_subdivision": "Tuzla",
+      "city": "İstanbul",
+      "postal_code": "34956"
+    }
+  },
+  "customer": {
+    "vkn": "5555555553",
+    "name": "Ege Deneme Market Ltd. Şti.",
+    "tax_office": "Bornova",
+    "address": {
+      "street": "Örnek Sokak",
+      "building_number": "14",
+      "district": "Kazımdirik Mah.",
+      "city_subdivision": "Bornova",
+      "city": "İzmir",
+      "postal_code": "35040"
+    }
+  },
+  "delivery_contact": "Mal Kabul Birimi",
+  "actual_delivery_date": "2026-11-25",
+  "actual_delivery_time": "08:40:00",
+  "order_references": [{"id": "SIP-2026-1187", "issue_date": "2026-11-20"}],
+  "notes": ["Tüm ürünler eksiksiz teslim alınmıştır."],
+  "lines": [
+    {"name": "Ayçiçek yağı 5 L (teneke)", "received_quantity": "120", "unit_code": "C62", "despatch_line_id": "1", "order_line_id": "1"},
+    {"name": "Toz şeker", "received_quantity": "500", "unit_code": "KGM", "despatch_line_id": "2", "order_line_id": "2"},
+    {"name": "Makarna 500 g (20'li koli)", "received_quantity": "40", "unit_code": "CT", "despatch_line_id": "3", "order_line_id": "3"}
+  ]
+}

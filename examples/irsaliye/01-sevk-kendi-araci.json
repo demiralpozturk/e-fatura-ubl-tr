@@ -1,0 +1,83 @@
+{
+  "number": "MOG2026000000231",
+  "uuid": "7C1D2E3F-4A5B-4C6D-8E7F-0A1B2C3D4E5F",
+  "issue_date": "2026-11-24",
+  "issue_time": "08:15:00",
+  "profile": "TEMELIRSALIYE",
+  "type": "SEVK",
+  "supplier": {
+    "vkn": "3333333339",
+    "name": "Marmara Örnek Gıda Sanayi A.Ş.",
+    "tax_office": "Tuzla",
+    "address": {
+      "street": "Deneme Caddesi",
+      "building_number": "5",
+      "district": "Örnek OSB Mah.",
+      "city_subdivision": "Tuzla",
+      "city": "İstanbul",
+      "postal_code": "34956"
+    },
+    "email": "sevkiyat@marmara-ornek.example",
+    "phone": "+90 216 000 00 01"
+  },
+  "customer": {
+    "vkn": "5555555553",
+    "name": "Ege Deneme Market Ltd. Şti.",
+    "tax_office": "Bornova",
+    "address": {
+      "street": "Örnek Sokak",
+      "building_number": "14",
+      "district": "Kazımdirik Mah.",
+      "city_subdivision": "Bornova",
+      "city": "İzmir",
+      "postal_code": "35040"
+    },
+    "email": "satinalma@ege-deneme.example"
+  },
+  "despatch_contact": "Sevkiyat Sorumlusu",
+  "actual_despatch_date": "2026-11-24",
+  "actual_despatch_time": "09:00:00",
+  "delivery_address": {
+    "street": "Lojistik Caddesi",
+    "building_number": "3",
+    "building_name": "Kemalpaşa Deposu",
+    "district": "Örnekköy Mah.",
+    "city_subdivision": "Kemalpaşa",
+    "city": "İzmir",
+    "postal_code": "35730"
+  },
+  "shipment": {
+    "vehicle_plate": "34 ABC 123",
+    "trailer_plates": ["34 XYZ 789"],
+    "drivers": [
+      {"first_name": "Ahmet", "family_name": "Örnek", "national_id": "11111111110", "title": "Şoför"}
+    ],
+    "gross_weight_kg": "1480"
+  },
+  "order_references": [{"id": "SIP-2026-1187", "issue_date": "2026-11-20"}],
+  "notes": ["Ürünler serin ve kuru ortamda taşınmalıdır."],
+  "lines": [
+    {
+      "name": "Ayçiçek yağı 5 L (teneke)",
+      "quantity": "120",
+      "unit_code": "C62",
+      "order_line_id": "1",
+      "seller_item_id": "MOG-YAG-05"
+    },
+    {
+      "name": "Toz şeker",
+      "description": "50 kg'lık çuvallarda",
+      "quantity": "500",
+      "unit_code": "KGM",
+      "order_line_id": "2",
+      "seller_item_id": "MOG-SKR-50"
+    },
+    {
+      "name": "Makarna 500 g (20'li koli)",
+      "quantity": "40",
+      "unit_code": "CT",
+      "order_line_id": "3",
+      "seller_item_id": "MOG-MAK-20"
+    }
+  ]
+}

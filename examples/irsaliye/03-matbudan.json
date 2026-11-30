@@ -1,0 +1,68 @@
+{
+  "number": "TOY2026000000418",
+  "uuid": "D5A7C9E1-3B5D-4F7A-8C9E-1A3B5C7D9E02",
+  "issue_date": "2026-11-23",
+  "issue_time": "18:40:00",
+  "profile": "TEMELIRSALIYE",
+  "type": "MATBUDAN",
+  "supplier": {
+    "vkn": "2222222224",
+    "name": "Trakya Örnek Yapı Malzemeleri A.Ş.",
+    "tax_office": "Lüleburgaz",
+    "address": {
+      "street": "Sanayi Caddesi",
+      "building_number": "88",
+      "district": "Deneme Mah.",
+      "city_subdivision": "Lüleburgaz",
+      "city": "Kırklareli",
+      "postal_code": "39750"
+    }
+  },
+  "customer": {
+    "tckn": "12345678950",
+    "first_name": "Elif",
+    "family_name": "Örnek",
+    "address": {
+      "street": "Deneme Bulvarı",
+      "building_number": "5",
+      "room": "8",
+      "district": "Kızılay Mah.",
+      "city_subdivision": "Çankaya",
+      "city": "Ankara",
+      "postal_code": "06420"
+    }
+  },
+  "actual_despatch_date": "2026-11-23",
+  "actual_despatch_time": "11:00:00",
+  "delivery_address": {
+    "street": "Örnek Sokak",
+    "building_name": "Deneme Konutları Şantiyesi",
+    "district": "Şeyhsinan Mah.",
+    "city_subdivision": "Çorlu",
+    "city": "Tekirdağ",
+    "postal_code": "59860"
+  },
+  "shipment": {
+    "carrier": {
+      "vkn": "7777777770",
+      "name": "Kuzey Deneme Lojistik A.Ş.",
+      "tax_office": "Hadımköy",
+      "address": {
+        "street": "Kargo Sokak",
+        "building_number": "21",
+        "district": "Hadımköy Mah.",
+        "city_subdivision": "Arnavutköy",
+        "city": "İstanbul",
+        "postal_code": "34555"
+      }
+    },
+    "gross_weight_kg": "4520"
+  },
+  "printed_document": {"id": "A-004512", "issue_date": "2026-11-23"},
+  "notes": ["Matbu irsaliye ile yapılan sevkiyat için düzenlenmiştir."],
+  "lines": [
+    {"name": "Portland çimento (50 kg torba)", "quantity": "40", "unit_code": "BG"},
+    {"name": "İnşaat demiri Ø12", "quantity": "2.5", "unit_code": "TNE"},
+    {"name": "Tuğla 19x19", "quantity": "1500", "unit_code": "C62"}
+  ]
+}
